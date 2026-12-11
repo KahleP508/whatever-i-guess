@@ -1,0 +1,863 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="Explore average fantasy points per game for NFL players across the last ten seasons.">
+  <title>Fantasy Index — Decade Rankings</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172033;
+      --muted: #788196;
+      --line: #e7eaf0;
+      --paper: #fff;
+      --canvas: #f5f6f9;
+      --navy: #111827;
+      --navy-soft: #1b2537;
+      --orange: #f27855;
+      --orange-pale: #fff0eb;
+      --green: #2f9b72;
+      --shadow: 0 18px 48px rgba(27, 37, 55, .055);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, select, input { font: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; }
+    .app-shell { min-height: 100vh; }
+
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 3;
+      display: flex;
+      width: 238px;
+      flex-direction: column;
+      padding: 27px 18px 20px;
+      background: var(--navy);
+      color: #aab3c3;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 0 8px;
+      color: #f6f7fa;
+      font-size: 14px;
+      font-weight: 750;
+      letter-spacing: -.025em;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 32px;
+      height: 32px;
+      place-items: center;
+      border-radius: 10px;
+      background: var(--orange);
+      color: #fff;
+      font-size: 18px;
+      font-weight: 850;
+      font-style: italic;
+    }
+
+    .brand small {
+      display: block;
+      margin-top: 3px;
+      color: #8792a5;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .nav-label {
+      margin: 43px 10px 12px;
+      color: #69758a;
+      font-size: 9px;
+      font-weight: 750;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 2px 0;
+      padding: 11px 12px;
+      border-radius: 8px;
+      color: #aab3c3;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background .18s ease, color .18s ease;
+    }
+
+    .nav-link:hover, .nav-link.active {
+      background: #222d40;
+      color: #fff;
+    }
+
+    .nav-icon {
+      display: grid;
+      width: 17px;
+      height: 17px;
+      place-items: center;
+      color: #8792a5;
+      font-size: 15px;
+    }
+
+    .nav-link.active .nav-icon { color: var(--orange); }
+
+    .archive-card {
+      margin-top: 35px;
+      padding: 15px 14px;
+      border: 1px solid #293447;
+      border-radius: 10px;
+      background: rgba(255,255,255,.025);
+    }
+
+    .archive-card .eyebrow {
+      color: #7f8ba0;
+      font-size: 9px;
+      font-weight: 750;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+
+    .archive-years {
+      margin: 8px 0 5px;
+      color: #f5f6f9;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -.05em;
+    }
+
+    .archive-card p {
+      margin: 0;
+      color: #8792a5;
+      font-size: 10px;
+      line-height: 1.5;
+    }
+
+    .sidebar-bottom {
+      margin-top: auto;
+      padding: 15px 9px 0;
+      border-top: 1px solid #293447;
+      color: #758197;
+      font-size: 10px;
+      line-height: 1.6;
+    }
+
+    .sidebar-bottom strong {
+      display: block;
+      margin-bottom: 3px;
+      color: #c4cad5;
+      font-size: 10px;
+    }
+
+    .main { min-height: 100vh; margin-left: 238px; }
+
+    .topbar {
+      display: flex;
+      min-height: 68px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 48px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255,255,255,.76);
+    }
+
+    .breadcrumbs {
+      color: #8a92a2;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .11em;
+      text-transform: uppercase;
+    }
+
+    .breadcrumbs span { color: #c4c9d2; padding: 0 8px; }
+    .season-pill { display: flex; align-items: center; gap: 8px; color: #697386; font-size: 10px; font-weight: 600; }
+    .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px #e3f3ec; }
+    .content { width: min(1190px, 100%); margin: 0 auto; padding: 43px 48px 56px; }
+
+    .hero {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 35px;
+      margin-bottom: 28px;
+    }
+
+    .kicker {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 13px;
+      color: var(--orange);
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .kicker::before { width: 20px; height: 2px; background: var(--orange); content: ""; }
+
+    h1 {
+      margin: 0;
+      color: var(--ink);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(35px, 4vw, 51px);
+      font-weight: 500;
+      letter-spacing: -.055em;
+      line-height: 1.07;
+    }
+
+    h1 em { color: var(--orange); font-weight: 500; }
+    .hero-copy > p { max-width: 470px; margin: 13px 0 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+
+    .range-controls {
+      display: flex;
+      align-items: flex-end;
+      gap: 9px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--paper);
+      box-shadow: 0 4px 18px rgba(27,37,55,.025);
+    }
+
+    .field { display: flex; min-width: 86px; flex-direction: column; gap: 6px; }
+    .field label { color: #9299a8; font-size: 8px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    select, input {
+      min-height: 34px;
+      border: 1px solid #e6e9ef;
+      border-radius: 6px;
+      background: #fff;
+      color: var(--ink);
+      outline: none;
+    }
+    select { padding: 0 27px 0 9px; }
+    input { width: 100%; padding: 0 11px; }
+    select:focus, input:focus { border-color: #f2a088; box-shadow: 0 0 0 3px rgba(242,120,85,.12); }
+    .range-dash { align-self: center; padding-top: 15px; color: #b7bdc8; }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 13px;
+      margin-bottom: 30px;
+    }
+
+    .metric {
+      position: relative;
+      overflow: hidden;
+      min-height: 112px;
+      padding: 18px 20px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--paper);
+    }
+
+    .metric::after {
+      position: absolute;
+      right: -25px;
+      bottom: -48px;
+      width: 100px;
+      height: 100px;
+      border: 16px solid #f7f8fa;
+      border-radius: 50%;
+      content: "";
+    }
+
+    .metric-label { color: #858d9d; font-size: 9px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+    .metric-value { position: relative; z-index: 1; margin-top: 12px; color: var(--ink); font-size: 27px; font-weight: 750; letter-spacing: -.06em; }
+    .metric-detail { position: relative; z-index: 1; margin-top: 3px; color: #969dac; font-size: 10px; }
+    .metric:first-child .metric-value { color: var(--orange); }
+
+    .leaders-section { margin-bottom: 29px; }
+    .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 15px; margin-bottom: 12px; }
+    .section-heading h2, .ranking-heading h2 { margin: 0; font-size: 14px; font-weight: 750; letter-spacing: -.025em; }
+    .section-heading p { margin: 0; color: #9299a8; font-size: 10px; }
+    .leader-grid { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 10px; }
+
+    .leader-card {
+      min-width: 0;
+      padding: 13px 14px 12px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--paper);
+      text-align: left;
+      transition: border-color .16s ease, transform .16s ease, box-shadow .16s ease;
+    }
+
+    .leader-card:hover { transform: translateY(-2px); border-color: #f1b6a4; box-shadow: 0 8px 20px rgba(27,37,55,.06); }
+    .leader-card.selected { border-color: #f1a187; background: #fffaf8; }
+    .leader-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 11px; }
+    .position-code { display: inline-grid; min-width: 27px; height: 23px; place-items: center; border-radius: 5px; background: #f1f3f7; color: #586174; font-size: 9px; font-weight: 800; }
+    .leader-rank { color: #a0a7b3; font-size: 9px; }
+    .leader-ppg { color: var(--ink); font-size: 19px; font-weight: 750; letter-spacing: -.05em; }
+    .leader-name { overflow: hidden; margin-top: 5px; color: #697386; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .leader-empty { color: #9299a8; font-size: 10px; }
+
+    .ranking {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+    }
+
+    .ranking-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      padding: 20px 22px 17px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .ranking-heading p { margin: 5px 0 0; color: #9299a8; font-size: 10px; }
+    .result-count { flex: 0 0 auto; padding: 6px 9px; border-radius: 5px; background: #f5f6f9; color: #737c8e; font-size: 9px; font-weight: 700; }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      padding: 14px 22px 12px;
+    }
+
+    .position-tabs { display: flex; align-items: center; gap: 4px; }
+    .tab {
+      padding: 7px 10px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: #818a9b;
+      font-size: 10px;
+      font-weight: 700;
+      transition: background .15s, color .15s;
+    }
+
+    .tab:hover { background: #f5f6f8; color: var(--ink); }
+    .tab.active { background: var(--navy); color: #fff; }
+    .tab-count { margin-left: 4px; opacity: .63; font-size: 9px; }
+    .toolbar-right { display: flex; align-items: center; gap: 10px; }
+    .compact-field { display: flex; align-items: center; gap: 7px; color: #858d9d; font-size: 9px; white-space: nowrap; }
+    .compact-field select { min-height: 32px; padding-left: 8px; font-size: 10px; }
+    .search-wrap { position: relative; width: 170px; }
+    .search-wrap span { position: absolute; top: 8px; left: 10px; color: #9da4b1; font-size: 12px; pointer-events: none; }
+    .search-wrap input { min-height: 32px; padding-left: 29px; font-size: 10px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    thead { background: #fafbfc; }
+    th { height: 35px; padding: 0 16px; color: #9299a8; font-size: 8px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
+    th:first-child, td:first-child { padding-left: 22px; }
+    th:last-child, td:last-child { padding-right: 22px; }
+    td { height: 58px; padding: 8px 16px; border-top: 1px solid #f0f1f4; color: #515c70; font-size: 11px; white-space: nowrap; }
+    tbody tr:hover { background: #fcfcfd; }
+    .rank-cell { color: #949bab; font-size: 10px; font-weight: 700; }
+    .player-cell { display: flex; align-items: center; gap: 10px; min-width: 190px; }
+    .avatar {
+      display: grid;
+      width: 31px;
+      height: 31px;
+      flex: 0 0 auto;
+      place-items: center;
+      border-radius: 50%;
+      background: #fbe8e1;
+      color: #bb6348;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: -.03em;
+    }
+
+    .player-name { color: var(--ink); font-size: 11px; font-weight: 700; }
+    .player-sub { margin-top: 3px; color: #9aa1ae; font-size: 9px; }
+    .team-chip { display: inline-grid; min-width: 29px; height: 23px; place-items: center; padding: 0 5px; border-radius: 5px; background: #f4f5f8; color: #6b7486; font-size: 9px; font-weight: 750; }
+    .ppg-cell { min-width: 110px; color: var(--ink); font-weight: 800; font-size: 12px; }
+    .ppg-bar { width: 72px; height: 3px; margin-top: 5px; overflow: hidden; border-radius: 3px; background: #f0f1f4; }
+    .ppg-bar span { display: block; height: 100%; border-radius: 3px; background: var(--orange); }
+    .empty-state { padding: 40px 20px; color: #818a9b; text-align: center; }
+    .empty-state strong { display: block; margin-bottom: 5px; color: var(--ink); }
+    .table-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 22px; border-top: 1px solid var(--line); color: #8d95a4; font-size: 9px; }
+    .pagination { display: flex; align-items: center; gap: 6px; }
+    .page-button { min-width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: #6c7587; font-size: 10px; }
+    .page-button:hover:not(:disabled) { border-color: #efb19e; color: var(--orange); }
+    .page-button:disabled { cursor: default; opacity: .4; }
+    .page-number { min-width: 52px; text-align: center; }
+
+    .methodology {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-top: 17px;
+      padding: 14px 16px;
+      border: 1px solid #e9ebf0;
+      border-radius: 8px;
+      background: rgba(255,255,255,.6);
+      color: #828b9b;
+      font-size: 10px;
+      line-height: 1.65;
+    }
+
+    .info-icon { display: grid; width: 18px; height: 18px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: #eceff4; color: #707b8e; font-size: 10px; font-weight: 800; }
+    .methodology strong { color: #515c70; }
+    .methodology a { color: #c35f42; text-underline-offset: 2px; }
+    .load-error { margin: 24px 0; padding: 16px; border: 1px solid #f0c5b8; border-radius: 8px; background: #fff4f0; color: #8d402c; font-size: 12px; line-height: 1.6; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; clip-path: inset(50%); }
+
+    @media (max-width: 1100px) {
+      .sidebar { width: 205px; }
+      .main { margin-left: 205px; }
+      .topbar { padding: 0 30px; }
+      .content { padding: 34px 30px 45px; }
+      .hero { align-items: flex-start; flex-direction: column; gap: 18px; }
+      .leader-grid { grid-template-columns: repeat(6, minmax(90px,1fr)); }
+      .toolbar { align-items: flex-start; flex-direction: column; }
+      .toolbar-right { width: 100%; justify-content: space-between; }
+    }
+
+    @media (max-width: 760px) {
+      .sidebar { position: static; width: auto; min-height: auto; flex-direction: row; align-items: center; justify-content: space-between; padding: 12px 17px; }
+      .nav-label, .nav-link, .archive-card, .sidebar-bottom { display: none; }
+      .brand-mark { width: 30px; height: 30px; }
+      .main { margin-left: 0; }
+      .topbar { min-height: 51px; padding: 0 17px; }
+      .season-pill { font-size: 9px; }
+      .content { padding: 28px 17px 38px; }
+      .hero { margin-bottom: 22px; }
+      h1 { font-size: 39px; }
+      .range-controls { width: 100%; }
+      .field { flex: 1; }
+      .field select { width: 100%; }
+      .metric-grid { gap: 8px; }
+      .metric { min-height: 96px; padding: 14px 12px; }
+      .metric-label { font-size: 8px; letter-spacing: .06em; }
+      .metric-value { font-size: 23px; }
+      .metric-detail { font-size: 9px; }
+      .leader-grid { overflow-x: auto; grid-template-columns: repeat(6, 125px); padding: 1px 1px 5px; }
+      .section-heading { align-items: flex-start; flex-direction: column; gap: 5px; }
+      .ranking-heading { padding: 16px; }
+      .toolbar { padding: 12px 15px; }
+      .position-tabs { width: 100%; overflow-x: auto; }
+      .tab { flex: 0 0 auto; }
+      .toolbar-right { align-items: flex-start; flex-wrap: wrap; }
+      .compact-field { flex: 1; }
+      .search-wrap { width: 100%; }
+      .table-footer { padding: 11px 15px; }
+      th { padding: 0 12px; }
+      td { padding: 8px 12px; }
+      th:first-child, td:first-child { padding-left: 15px; }
+      th:last-child, td:last-child { padding-right: 15px; }
+    }
+
+    @media (max-width: 420px) {
+      .breadcrumbs { font-size: 8px; }
+      .season-pill { gap: 6px; font-size: 8px; }
+      h1 { font-size: 35px; }
+      .metric-detail { max-width: 85px; }
+      .result-count { font-size: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand" href="#" aria-label="Fantasy Index home">
+        <span class="brand-mark">F</span>
+        <span>fantasy index<small>the player archive</small></span>
+      </a>
+      <div class="nav-label">Workspace</div>
+      <a class="nav-link active" href="#overview"><span class="nav-icon" aria-hidden="true">◫</span>Overview</a>
+      <a class="nav-link" href="#rankings"><span class="nav-icon" aria-hidden="true">≡</span>Player rankings</a>
+      <a class="nav-link" href="#methodology"><span class="nav-icon" aria-hidden="true">ⓘ</span>Methodology</a>
+      <div class="archive-card">
+        <div class="eyebrow">Season archive</div>
+        <div class="archive-years">2016 — 2025</div>
+        <p>Ten complete NFL regular seasons, one searchable leaderboard.</p>
+      </div>
+      <div class="sidebar-bottom">
+        <strong>Independent fantasy research</strong>
+        A decade of player scoring, made easier to explore.
+      </div>
+    </aside>
+
+    <main class="main" id="overview">
+      <div class="topbar">
+        <div class="breadcrumbs">NFL fantasy <span>/</span> player analytics</div>
+        <div class="season-pill"><span class="pulse" aria-hidden="true"></span>Regular season · 2016–2025</div>
+      </div>
+
+      <div class="content">
+        <header class="hero">
+          <div class="hero-copy">
+            <div class="kicker">The decade leaderboard</div>
+            <h1>Ten seasons.<br>One clear <em>picture.</em></h1>
+            <p>See who delivered the most fantasy points per game, season by season or across the full decade. Pick a scoring format and explore every position.</p>
+          </div>
+          <div class="range-controls" aria-label="Season range">
+            <div class="field">
+              <label for="start-season">From</label>
+              <select id="start-season" aria-label="First season"></select>
+            </div>
+            <span class="range-dash" aria-hidden="true">—</span>
+            <div class="field">
+              <label for="end-season">Through</label>
+              <select id="end-season" aria-label="Last season"></select>
+            </div>
+          </div>
+        </header>
+
+        <section class="metric-grid" aria-label="Leaderboard summary" aria-live="polite">
+          <article class="metric">
+            <div class="metric-label">PPG leader</div>
+            <div class="metric-value" id="metric-ppg">—</div>
+            <div class="metric-detail" id="metric-leader">Loading player data…</div>
+          </article>
+          <article class="metric">
+            <div class="metric-label">Entries ranked</div>
+            <div class="metric-value" id="metric-players">—</div>
+            <div class="metric-detail" id="metric-scope">Across all positions</div>
+          </article>
+          <article class="metric">
+            <div class="metric-label">Games in sample</div>
+            <div class="metric-value" id="metric-games">—</div>
+            <div class="metric-detail" id="metric-window">2016–2025 seasons</div>
+          </article>
+        </section>
+
+        <section class="leaders-section" aria-labelledby="leaders-title">
+          <div class="section-heading">
+            <h2 id="leaders-title">Position leaders</h2>
+            <p>Highest average PPG in the selected window · select a position to filter</p>
+          </div>
+          <div class="leader-grid" id="leader-grid" aria-live="polite"></div>
+        </section>
+
+        <section class="ranking" id="rankings" aria-labelledby="ranking-title">
+          <div class="ranking-heading">
+            <div>
+              <h2 id="ranking-title">Top 200 by position</h2>
+              <p>Ranked by games-weighted average points per game</p>
+            </div>
+            <span class="result-count" id="result-count">Loading…</span>
+          </div>
+          <div class="toolbar">
+            <div class="position-tabs" id="position-tabs" role="group" aria-label="Filter by player position"></div>
+            <div class="toolbar-right">
+              <label class="compact-field" for="scoring">
+                Scoring
+                <select id="scoring">
+                  <option value="half">Half PPR</option>
+                  <option value="ppr">PPR</option>
+                  <option value="standard">Standard</option>
+                </select>
+              </label>
+              <label class="compact-field" for="min-games">
+                Min. games
+                <select id="min-games">
+                  <option value="1">Any</option>
+                  <option value="8">8+</option>
+                  <option value="12">12+</option>
+                  <option value="16">16+</option>
+                </select>
+              </label>
+              <label class="search-wrap">
+                <span aria-hidden="true">⌕</span>
+                <input id="search" type="search" placeholder="Find a player…" autocomplete="off" aria-label="Search players">
+              </label>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Rank</th>
+                  <th scope="col">Player</th>
+                  <th scope="col">Pos</th>
+                  <th scope="col">Team</th>
+                  <th scope="col">Seasons</th>
+                  <th scope="col">Games</th>
+                  <th scope="col">Avg. PPG</th>
+                </tr>
+              </thead>
+              <tbody id="rankings-body">
+                <tr><td colspan="7" class="empty-state">Loading season data…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-footer">
+            <span id="table-summary">Loading rankings…</span>
+            <div class="pagination" aria-label="Table pagination">
+              <button class="page-button" id="prev-page" type="button" aria-label="Previous page" disabled>‹</button>
+              <span class="page-number" id="page-number">1 / 1</span>
+              <button class="page-button" id="next-page" type="button" aria-label="Next page" disabled>›</button>
+            </div>
+          </div>
+        </section>
+
+        <aside class="methodology" id="methodology">
+          <span class="info-icon" aria-hidden="true">i</span>
+          <div><strong>How to read this:</strong> PPG is total fantasy points divided by games played across the selected seasons (not an average of season averages). Half PPR is calculated halfway between standard and full-PPR totals. D/ST uses a conventional scoring model: sacks (1), interceptions/fumble recoveries/blocked kicks (2), defensive or return TDs (6), safeties (2), plus points-allowed tiers; PPR does not change D/ST scoring. IDP is not included. Player stats, team stats, and schedules come from <a href="https://github.com/nflverse/nflverse-data" target="_blank" rel="noreferrer">nflverse data</a>.</div>
+        </aside>
+        <div id="load-error" class="load-error" role="alert" hidden></div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      const positions = ["QB", "RB", "WR", "TE", "K", "DST"];
+      const positionNames = { QB: "Quarterback", RB: "Running back", WR: "Wide receiver", TE: "Tight end", K: "Kicker", DST: "Team defense" };
+      const seasons = Array.from({ length: 10 }, (_, index) => 2016 + index);
+      const pageSize = 25;
+      const state = { records: [], start: 2016, end: 2025, position: "ALL", scoring: "half", minGames: 1, search: "", page: 1 };
+      const elements = {
+        start: document.getElementById("start-season"),
+        end: document.getElementById("end-season"),
+        scoring: document.getElementById("scoring"),
+        minGames: document.getElementById("min-games"),
+        search: document.getElementById("search"),
+        tabs: document.getElementById("position-tabs"),
+        leaders: document.getElementById("leader-grid"),
+        body: document.getElementById("rankings-body"),
+        count: document.getElementById("result-count"),
+        summary: document.getElementById("table-summary"),
+        pageNumber: document.getElementById("page-number"),
+        previous: document.getElementById("prev-page"),
+        next: document.getElementById("next-page"),
+        error: document.getElementById("load-error")
+      };
+
+      const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[character]);
+      const formatNumber = (value) => new Intl.NumberFormat("en-US").format(value);
+      const positionLabel = (position) => position === "DST" ? "D/ST" : position;
+      const scoreFor = (player) => state.scoring === "standard"
+        ? player.standard
+        : state.scoring === "ppr" ? player.ppr : (player.standard + player.ppr) / 2;
+      const initials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+
+      function populateSeasonSelects() {
+        for (const season of seasons) {
+          elements.start.add(new Option(season, season));
+          elements.end.add(new Option(season, season));
+        }
+        elements.start.value = state.start;
+        elements.end.value = state.end;
+      }
+
+      function aggregatePlayers() {
+        const grouped = new Map();
+        for (const record of state.records) {
+          if (record.season < state.start || record.season > state.end) continue;
+          const key = `${record.id}:${record.pos}`;
+          let player = grouped.get(key);
+          if (!player) {
+            player = { ...record, games: 0, standard: 0, ppr: 0, seasons: new Set(), latestSeason: 0 };
+            grouped.set(key, player);
+          }
+          player.games += record.games;
+          player.standard += record.standard;
+          player.ppr += record.ppr;
+          player.seasons.add(record.season);
+          if (record.season >= player.latestSeason) {
+            player.latestSeason = record.season;
+            player.name = record.name;
+            player.team = record.team;
+          }
+        }
+        return [...grouped.values()]
+          .filter((player) => player.games >= state.minGames)
+          .map((player) => ({
+            ...player,
+            seasonCount: player.seasons.size,
+            ppg: scoreFor(player) / player.games
+          }));
+      }
+
+      function rankedPlayers(aggregated) {
+        const byPosition = new Map(positions.map((position) => [position, []]));
+        for (const player of aggregated) byPosition.get(player.pos)?.push(player);
+        for (const players of byPosition.values()) {
+          players.sort((a, b) => b.ppg - a.ppg || b.games - a.games || a.name.localeCompare(b.name));
+        }
+        const eligible = state.position === "ALL"
+          ? positions.flatMap((position) => byPosition.get(position).slice(0, 200).map((player, index) => ({ ...player, rank: index + 1 })))
+          : (byPosition.get(state.position) || []).slice(0, 200).map((player, index) => ({ ...player, rank: index + 1 }));
+        return eligible.sort((a, b) => b.ppg - a.ppg || a.pos.localeCompare(b.pos) || a.rank - b.rank);
+      }
+
+      function renderMetrics(aggregated) {
+        const scoped = state.position === "ALL" ? aggregated : aggregated.filter((player) => player.pos === state.position);
+        const leader = [...scoped].sort((a, b) => b.ppg - a.ppg)[0];
+        document.getElementById("metric-ppg").textContent = leader ? leader.ppg.toFixed(1) : "—";
+        document.getElementById("metric-leader").textContent = leader ? `${leader.name} · ${leader.pos}` : "No qualifying players";
+        document.getElementById("metric-players").textContent = formatNumber(scoped.length);
+        document.getElementById("metric-scope").textContent = state.position === "ALL" ? "Across all positions" : `${positionNames[state.position]}s`;
+        const games = scoped.reduce((sum, player) => sum + player.games, 0);
+        document.getElementById("metric-games").textContent = formatNumber(games);
+        document.getElementById("metric-window").textContent = `${state.start}–${state.end} regular seasons`;
+      }
+
+      function renderPositionControls(aggregated) {
+        const counts = Object.fromEntries(positions.map((position) => [
+          position, aggregated.filter((player) => player.pos === position).length
+        ]));
+        const allCount = positions.reduce((sum, position) => sum + counts[position], 0);
+        const tabs = [{ id: "ALL", label: "All positions", count: allCount }, ...positions.map((position) => ({
+          id: position, label: positionLabel(position), count: counts[position]
+        }))];
+        elements.tabs.innerHTML = tabs.map((tab) => `
+          <button type="button" class="tab${state.position === tab.id ? " active" : ""}" data-position="${tab.id}" aria-pressed="${state.position === tab.id}">
+            ${tab.label}<span class="tab-count">${formatNumber(tab.count)}</span>
+          </button>`).join("");
+        elements.tabs.querySelectorAll("[data-position]").forEach((button) => {
+          button.addEventListener("click", () => {
+            state.position = button.dataset.position;
+            state.page = 1;
+            render();
+          });
+        });
+      }
+
+      function renderLeaders(aggregated) {
+        elements.leaders.innerHTML = positions.map((position) => {
+          const candidates = aggregated.filter((player) => player.pos === position).sort((a, b) => b.ppg - a.ppg);
+          const leader = candidates[0];
+          return `<button type="button" class="leader-card${state.position === position ? " selected" : ""}" data-position="${position}" aria-label="Show ${positionNames[position]} rankings">
+            <span class="leader-top"><span class="position-code">${positionLabel(position)}</span><span class="leader-rank">${candidates.length ? `${formatNumber(candidates.length)} entries` : "No entries"}</span></span>
+            ${leader ? `<span class="leader-ppg">${leader.ppg.toFixed(1)} <small>PPG</small></span><span class="leader-name">${escapeHtml(leader.name)}</span>` : `<span class="leader-empty">No qualifying players</span>`}
+          </button>`;
+        }).join("");
+        elements.leaders.querySelectorAll("[data-position]").forEach((button) => {
+          button.addEventListener("click", () => {
+            state.position = button.dataset.position;
+            state.page = 1;
+            render();
+          });
+        });
+      }
+
+      function renderTable(aggregated) {
+        let rows = rankedPlayers(aggregated);
+        if (state.search) {
+          const query = state.search.toLocaleLowerCase();
+          rows = rows.filter((player) => `${player.name} ${player.team} ${player.pos}`.toLocaleLowerCase().includes(query));
+        }
+        const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+        state.page = Math.min(state.page, pageCount);
+        const pageRows = rows.slice((state.page - 1) * pageSize, state.page * pageSize);
+        const maxPpg = Math.max(1, ...rows.map((player) => player.ppg));
+
+        elements.count.textContent = `${formatNumber(rows.length)} result${rows.length === 1 ? "" : "s"}`;
+        elements.summary.textContent = rows.length
+          ? `Showing ${formatNumber((state.page - 1) * pageSize + 1)}–${formatNumber(Math.min(state.page * pageSize, rows.length))} of ${formatNumber(rows.length)} ranked players`
+          : "No players match the current filters";
+        elements.pageNumber.textContent = `${state.page} / ${pageCount}`;
+        elements.previous.disabled = state.page <= 1;
+        elements.next.disabled = state.page >= pageCount;
+        elements.body.innerHTML = pageRows.length ? pageRows.map((player) => `
+          <tr>
+            <td class="rank-cell">#${player.rank}</td>
+            <td><div class="player-cell"><span class="avatar" aria-hidden="true">${escapeHtml(initials(player.name))}</span><span><span class="player-name">${escapeHtml(player.name)}</span><span class="player-sub">${player.seasonCount} season${player.seasonCount === 1 ? "" : "s"} in range</span></span></div></td>
+            <td><span class="position-code">${positionLabel(player.pos)}</span></td>
+            <td><span class="team-chip">${escapeHtml(player.team)}</span></td>
+            <td>${player.seasonCount}</td>
+            <td>${formatNumber(player.games)}</td>
+            <td class="ppg-cell">${player.ppg.toFixed(2)}<span class="ppg-bar" aria-hidden="true"><span style="width:${Math.min(100, player.ppg / maxPpg * 100).toFixed(1)}%"></span></span></td>
+          </tr>`).join("") : `<tr><td colspan="7" class="empty-state"><strong>No players found</strong>Try a different search or lower the minimum games filter.</td></tr>`;
+      }
+
+      function render() {
+        const aggregated = aggregatePlayers();
+        renderMetrics(aggregated);
+        renderPositionControls(aggregated);
+        renderLeaders(aggregated);
+        renderTable(aggregated);
+      }
+
+      elements.start.addEventListener("change", () => {
+        state.start = Number(elements.start.value);
+        if (state.start > state.end) {
+          state.end = state.start;
+          elements.end.value = state.end;
+        }
+        state.page = 1;
+        render();
+      });
+      elements.end.addEventListener("change", () => {
+        state.end = Number(elements.end.value);
+        if (state.end < state.start) {
+          state.start = state.end;
+          elements.start.value = state.start;
+        }
+        state.page = 1;
+        render();
+      });
+      elements.scoring.addEventListener("change", () => {
+        state.scoring = elements.scoring.value;
+        state.page = 1;
+        render();
+      });
+      elements.minGames.addEventListener("change", () => {
+        state.minGames = Number(elements.minGames.value);
+        state.page = 1;
+        render();
+      });
+      elements.search.addEventListener("input", () => {
+        state.search = elements.search.value.trim();
+        state.page = 1;
+        render();
+      });
+      elements.previous.addEventListener("click", () => {
+        state.page -= 1;
+        render();
+      });
+      elements.next.addEventListener("click", () => {
+        state.page += 1;
+        render();
+      });
+
+      async function loadData() {
+        populateSeasonSelects();
+        try {
+          const response = await fetch("./data.json");
+          if (!response.ok) throw new Error(`Dataset request failed (${response.status}).`);
+          const payload = await response.json();
+          if (!Array.isArray(payload.players) || payload.players.length === 0) throw new Error("The season dataset is empty or has an unexpected format.");
+          state.records = payload.players;
+          render();
+        } catch (error) {
+          elements.body.innerHTML = `<tr><td colspan="7" class="empty-state"><strong>Season data could not be loaded</strong>${escapeHtml(error.message)}</td></tr>`;
+          elements.count.textContent = "Unavailable";
+          elements.summary.textContent = "Could not load player rankings";
+          elements.error.hidden = false;
+          elements.error.textContent = "The leaderboard needs data.json to be served alongside index.html. Run the local server with python3 -m http.server 8000, then open http://localhost:8000.";
+        }
+      }
+
+      loadData();
+    })();
+  </script>
+</body>
+</html>
